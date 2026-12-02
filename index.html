@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SM City Manila Movie Planner</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{background:#0b0d17;color:#e9ecf5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.hero{background:radial-gradient(ellipse at 20% 0%,#7c1d3a 0,transparent 55%),radial-gradient(ellipse at 90% 30%,#1d3a7c 0,transparent 50%),#0b0d17}
+.card{background:#151933;border:1px solid #262b4d}
+.chip{border:1px solid #3a4175;transition:.15s}
+.chip:hover{background:#2a3068}
+.sel{outline:2px solid #f5b83d}
+</style>
+</head>
+<body>
+<nav class="sticky top-0 z-20 bg-[#0b0d17]/90 backdrop-blur border-b border-[#262b4d]">
+  <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+    <a href="#top" class="font-bold text-amber-400">🎬 SM Manila Planner</a>
+    <div class="hidden md:flex gap-6 text-sm">
+      <a href="#movies" class="hover:text-amber-400">Mga Pelikula</a>
+      <a href="#plan" class="hover:text-amber-400">Iskedyul Ko</a>
+      <a href="#info" class="hover:text-amber-400">Info</a>
+    </div>
+    <button id="burger" class="md:hidden p-2" aria-label="Menu">☰</button>
+  </div>
+  <div id="mobmenu" class="hidden md:hidden px-4 pb-3 flex flex-col gap-2 text-sm">
+    <a href="#movies">Mga Pelikula</a><a href="#plan">Iskedyul Ko</a><a href="#info">Info</a>
+  </div>
+</nav>
+
+<header id="top" class="hero">
+  <div class="max-w-5xl mx-auto px-4 py-16 md:py-24">
+    <p class="text-amber-400 text-sm tracking-widest uppercase">SM City Manila · Cinemas 1–5</p>
+    <h1 class="text-4xl md:text-6xl font-extrabold mt-3 leading-tight">Planuhin ang<br>movie marathon mo.</h1>
+    <p class="mt-4 text-slate-300 max-w-xl">Pumili ng pelikula, tingnan ang total duration, at alamin kung anong oras ka matatapos.</p>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a href="#plan" id="cta" class="bg-amber-400 text-black font-semibold px-5 py-2.5 rounded-full">Violent Night 2 + Ebenezer</a>
+      <a href="#movies" class="border border-slate-500 px-5 py-2.5 rounded-full">Lahat ng palabas</a>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-10 space-y-14">
+  <section id="movies">
+    <h2 class="text-2xl font-bold mb-1">Palabas Ngayon</h2>
+    <p class="text-slate-400 text-sm mb-5">I-tap ang pelikula para idagdag sa listahan mo.</p>
+    <div id="grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+  </section>
+
+  <section id="plan">
+    <h2 class="text-2xl font-bold mb-4">Iskedyul Ko</h2>
+    <div class="card rounded-2xl p-5 space-y-4">
+      <div id="summary" class="grid grid-cols-2 gap-3 text-center"></div>
+      <div id="best"></div>
+      <div>
+        <h3 class="font-semibold mb-2 text-sm text-slate-300">Lahat ng pwedeng combo</h3>
+        <div id="options" class="space-y-2 text-sm"></div>
+      </div>
+      <div class="flex flex-wrap gap-3 items-center">
+        <button id="speak" class="bg-indigo-500 hover:bg-indigo-400 px-4 py-2 rounded-full text-sm">🔊 Basahin ang plano</button>
+        <label class="text-sm flex items-center gap-2"><input id="sfx" type="checkbox" checked> Sound effects</label>
+      </div>
+    </div>
+  </section>
+
+  <section id="info" class="text-sm text-slate-400">
+    <p>Data: ClickTheCity, SM City Manila (Today). Laging i-check ulit ang schedule bago pumunta — nagbabago ito linggu-linggo (tuwing Miyerkules).</p>
+  </section>
+</main>
+
+<script>
+const MOVIES=[
+ {t:"Apol of My Ai",r:"PG",d:93,s:[["Cinema 1",["1:00 PM","5:30 PM"]]]},
+ {t:"Cursed Meme",r:"R-16",d:102,s:[["Cinema 4",["3:00 PM","7:45 PM"]]]},
+ {t:"I Play Rocky",r:"PG",d:127,s:[["Cinema 3",["12:00 PM","5:15 PM"]]]},
+ {t:"Violent Night 2",r:"R-16",d:110,s:[["Cinema 5",["1:45 PM","4:30 PM","7:15 PM"]]]},
+ {t:"Ebenezer",r:"PG",d:115,s:[["Cinema 3",["2:45 PM","8:00 PM"]]]},
+ {t:"Hexed",r:"PG",d:103,s:[["Cinema 1",["3:15 PM","7:45 PM"]],["Cinema 4",["12:45 PM","5:30 PM"]]]},
+ {t:"The Hunger Games: Sunrise on the Reaping",r:"R-13",d:158,s:[["Cinema 2",["1:00 PM","4:15 PM","7:30 PM"]]]}
+];
+let selected=new Set(["Violent Night 2","Ebenezer"]);
+const $=id=>document.getElementById(id);
+const toMin=s=>{let[m,ap]=s.split(" ");let[h,mi]=m.split(":").map(Number);if(ap==="PM"&&h!==12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+mi};
+const fmt=m=>{m=((m%1440)+1440)%1440;let h=Math.floor(m/60),mi=m%60,ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+String(mi).padStart(2,"0")+" "+ap};
+const dur=m=>Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m";
+let ac;
+function beep(f=660,l=.09){if(!$("sfx").checked)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type="triangle";g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+l);o.stop(ac.currentTime+l)}catch(e){}}
+
+function renderGrid(){
+ $("grid").innerHTML=MOVIES.map(m=>`
+  <button data-t="${m.t}" class="card rounded-xl p-4 text-left ${selected.has(m.t)?"sel":""}">
+   <div class="flex justify-between items-start gap-2"><h3 class="font-semibold leading-snug">${m.t}</h3><span class="text-xs bg-slate-700 rounded px-2 py-0.5">${m.r}</span></div>
+   <p class="text-xs text-slate-400 mt-1">${dur(m.d)}</p>
+   ${m.s.map(([c,ts])=>`<p class="text-xs mt-2 text-amber-300">${c}</p><div class="flex flex-wrap gap-1.5 mt-1">${ts.map(x=>`<span class="chip rounded-full px-2.5 py-1 text-xs">${x}</span>`).join("")}</div>`).join("")}
+   <p class="text-xs mt-3 ${selected.has(m.t)?"text-amber-400":"text-slate-500"}">${selected.has(m.t)?"✓ Nasa listahan":"+ Idagdag"}</p>
+  </button>`).join("");
+}
+
+function combos(list){
+ // all ways to pick one showtime per movie with no overlap
+ const out=[];
+ const opts=list.map(m=>m.s.flatMap(([c,ts])=>ts.map(x=>({t:m.t,c,start:toMin(x),end:toMin(x)+m.d}))));
+ (function rec(i,cur){
+  if(i===opts.length){
+   const sorted=[...cur].sort((a,b)=>a.start-b.start);
+   for(let k=1;k<sorted.length;k++)if(sorted[k].start<sorted[k-1].end)return;
+   out.push(sorted);return;}
+  opts[i].forEach(o=>rec(i+1,[...cur,o]));
+ })(0,[]);
+ return out.sort((a,b)=>a[a.length-1].end-b[b.length-1].end);
+}
+const line=x=>`${x.t} (${x.c}) ${fmt(x.start)} → ${fmt(x.end)}`;
+let bestText="";
+function renderPlan(){
+ const list=MOVIES.filter(m=>selected.has(m.t));
+ const total=list.reduce((a,m)=>a+m.d,0);
+ if(!list.length){$("summary").innerHTML="";$("best").innerHTML='<p class="text-slate-400">Wala pang napiling pelikula.</p>';$("options").innerHTML="";bestText="";return}
+ const cs=combos(list);
+ const b=cs[0];
+ $("summary").innerHTML=`
+  <div class="bg-[#0b0d17] rounded-xl p-3"><p class="text-xs text-slate-400">Mga pelikula</p><p class="font-semibold text-sm">${list.map(m=>m.t).join(" + ")}</p></div>
+  <div class="bg-[#0b0d17] rounded-xl p-3"><p class="text-xs text-slate-400">Total duration</p><p class="text-2xl font-bold text-amber-400">${dur(total)}</p><p class="text-xs text-slate-500">${total} minuto</p></div>`;
+ if(!b){$("best").innerHTML='<p class="text-red-400">Walang combo na hindi nag-o-overlap ngayong araw.</p>';$("options").innerHTML="";bestText="Walang combo na hindi nag-o-overlap.";return}
+ const gap=b.length>1?b.slice(1).map((x,i)=>x.start-b[i].end):[];
+ $("best").innerHTML=`<div class="rounded-xl p-4 bg-amber-400/10 border border-amber-400/40">
+  <p class="text-xs uppercase tracking-wide text-amber-400">Pinakamaagang matatapos</p>
+  ${b.map(x=>`<p class="font-medium mt-1">${line(x)}</p>`).join("")}
+  <p class="mt-2 text-lg">Tapos ka ng <b class="text-amber-400">${fmt(b[b.length-1].end)}</b>${gap.length?` · pahinga sa pagitan: ${gap.map(dur).join(", ")}`:""}</p></div>`;
+ bestText="Pinakamaagang matatapos: "+b.map(line).join(". ")+". Tapos ka ng "+fmt(b[b.length-1].end)+". Total duration: "+dur(total)+".";
+ $("options").innerHTML=cs.slice(0,8).map(c=>`<div class="bg-[#0b0d17] rounded-lg p-3 flex flex-wrap justify-between gap-2"><span>${c.map(x=>x.t.split(":")[0]+" "+fmt(x.start)).join("  →  ")}</span><span class="text-amber-300">tapos ${fmt(c[c.length-1].end)}</span></div>`).join("");
+}
+function refresh(){renderGrid();renderPlan()}
+
+$("grid").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const t=b.dataset.t;selected.has(t)?(selected.delete(t),beep(420)):(selected.add(t),beep(780));refresh();
+});
+$("cta").addEventListener("click",()=>{selected=new Set(["Violent Night 2","Ebenezer"]);beep(880);refresh()});
+$("burger").addEventListener("click",()=>{$("mobmenu").classList.toggle("hidden");beep(550)});
+$("mobmenu").addEventListener("click",()=>$("mobmenu").classList.add("hidden"));
+$("speak").addEventListener("click",()=>{
+ if(!("speechSynthesis" in window)||!bestText)return;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(bestText);u.lang="fil-PH";speechSynthesis.speak(u);
+});
+refresh();
+</script>
+</body>
+</html>
